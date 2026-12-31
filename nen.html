@@ -1,0 +1,147 @@
+
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<style>
+* { box-sizing: border-box; }
+
+html, body {
+  margin: 0;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background: #9de2ff;
+}
+
+.sky {
+  position: absolute;
+  inset: 0 0 28% 0;
+  background: linear-gradient(#83d5ff, #d7f4ff);
+}
+
+.cloud {
+  position: absolute;
+  color: white;
+  font-size: 55px;
+  animation: clouds 24s linear infinite;
+}
+
+.c1 { top: 12%; left: 10%; }
+.c2 { top: 35%; left: 65%; animation-delay: -12s; }
+
+@keyframes clouds {
+  from { transform: translateX(100vw); }
+  to { transform: translateX(-150vw); }
+}
+
+.hills {
+  position: absolute;
+  bottom: 25%;
+  width: 200%;
+  height: 35%;
+  background:
+    radial-gradient(ellipse at 20% 100%, #78c96a 0 30%, transparent 31%),
+    radial-gradient(ellipse at 55% 100%, #8bd477 0 36%, transparent 37%),
+    radial-gradient(ellipse at 85% 100%, #72c36c 0 30%, transparent 31%);
+  background-size: 50% 100%;
+  animation: hills 3s linear infinite;
+}
+
+@keyframes hills {
+  from { transform: translateX(0); }
+  to { transform: translateX(-50%); }
+}
+
+.ground {
+  position: absolute;
+  bottom: 0;
+  width: 200%;
+  height: 29%;
+  background: linear-gradient(#72c94c, #4e9d35);
+  border-top: 7px solid #388c32;
+  animation: ground 3s linear infinite;
+}
+
+.grass {
+  position: absolute;
+  top: 10px;
+  left: 0;
+  width: 200%;
+  height: 100%;
+  background-image:
+    radial-gradient(ellipse at center, #c4ed79 0 2px, transparent 3px),
+    radial-gradient(ellipse at center, #347d2c 0 2px, transparent 3px);
+  background-size: 48px 31px, 73px 37px;
+  animation: ground 3s linear infinite;
+}
+
+@keyframes ground {
+  from { transform: translateX(0); }
+  to { transform: translateX(-50%); }
+}
+
+/* Đứng im khi chưa bắt đầu */
+.cloud,
+.hills,
+.ground,
+.grass {
+  animation-play-state: paused;
+}
+
+/* Bắt đầu chuyển động */
+body.running .cloud,
+body.running .hills,
+body.running .ground,
+body.running .grass {
+  animation-play-state: running;
+}
+
+</style>
+</head>
+
+<body>
+
+<div class="sky"></div>
+<div class="cloud c1">☁</div>
+<div class="cloud c2">☁</div>
+<div class="hills"></div>
+
+<div class="ground">
+  <div class="grass"></div>
+</div>
+
+<script>
+const hills = document.querySelector(".hills");
+const ground = document.querySelector(".ground");
+const grass = document.querySelector(".grass");
+
+window.addEventListener("message", function(event) {
+
+  const data = event.data;
+
+  if (data === "START_GAME") {
+    document.body.classList.add("running");
+  }
+
+  if (data === "STOP_GAME") {
+    document.body.classList.remove("running");
+  }
+
+  // Đồng bộ tốc độ nền với bó lúa
+  if (data && data.type === "SET_SPEED") {
+
+    const duration = window.innerWidth / (data.speed * 70);
+
+    hills.style.animationDuration = duration + "s";
+    ground.style.animationDuration = duration + "s";
+    grass.style.animationDuration = duration + "s";
+
+  }
+
+});
+
+</script>
+
+</body>
+</html>

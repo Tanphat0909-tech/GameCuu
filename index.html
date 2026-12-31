@@ -1,0 +1,601 @@
+
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Cừu vượt chướng ngại vật</title>
+
+<style>
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+html, body {
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  font-family: Arial, sans-serif;
+  background: #9de2ff;
+  touch-action: manipulation;
+}
+
+#game {
+  position: relative;
+  width: 100%;
+  height: 100dvh;
+  overflow: hidden;
+  user-select: none;
+}
+
+/* Nền */
+#background {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  border: none;
+  pointer-events: none;
+  z-index: 1;
+}
+
+/* Thanh trên */
+#topbar {
+  position: absolute;
+  z-index: 40;
+  top: 12px;
+  left: 12px;
+  right: 12px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  pointer-events: none;
+}
+
+#historyButton {
+  pointer-events: auto;
+  width: 48px;
+  height: 48px;
+  border: 3px solid white;
+  border-radius: 50%;
+  background: #ffe8aa;
+  font-size: 27px;
+  cursor: pointer;
+  box-shadow: 0 3px 8px #0003;
+}
+
+#scoreBox {
+  background: rgba(255,255,255,.9);
+  color: #356a32;
+  border: 2px solid #6eae49;
+  border-radius: 12px;
+  padding: 10px 16px;
+  font-size: 18px;
+  font-weight: bold;
+}
+
+/* Cừu */
+#sheep {
+  position: absolute;
+  z-index: 5;
+  width: 115px;
+  height: 105px;
+  left: 10%;
+  bottom: 17%;
+  border: none;
+  background: transparent;
+  pointer-events: none;
+}
+
+/* Bó lúa */
+.obstacle {
+  position: absolute;
+  z-index: 4;
+  width: 55px;
+  height: 80px;
+  bottom: 17%;
+  border: none;
+  background: transparent;
+  pointer-events: none;
+}
+
+/* Lịch sử */
+#historyPanel {
+  position: absolute;
+  z-index: 50;
+  top: 70px;
+  left: 12px;
+  width: 245px;
+  max-height: 65%;
+  overflow-y: auto;
+  background: #fffdf0;
+  border: 3px solid #e4c66c;
+  border-radius: 14px;
+  padding: 14px;
+  box-shadow: 0 5px 20px #0003;
+  display: none;
+}
+
+#historyPanel h3 {
+  color: #765322;
+  margin-bottom: 10px;
+}
+
+.historyItem {
+  padding: 9px;
+  margin-top: 7px;
+  border-radius: 8px;
+  background: #f1f7df;
+  color: #496d35;
+  font-size: 14px;
+  display: flex;
+  justify-content: space-between;
+}
+
+/* Nút xóa lịch sử */
+#resetHistory {
+  display: block;
+  margin: 8px 0;
+  padding: 6px 10px;
+  font-size: 11px;
+  color: white;
+  background: #df7770;
+  border: none;
+  border-radius: 6px;
+  cursor: pointer;
+}
+
+#resetHistory:active {
+  transform: scale(.95);
+}
+
+/* Bảng bắt đầu và kết thúc */
+#gameOver {
+  display: flex;
+  position: absolute;
+  z-index: 20;
+  inset: 0;
+  background: rgba(0,0,0,.25);
+  justify-content: center;
+  align-items: center;
+}
+
+#deathBox {
+  width: 280px;
+  padding: 24px;
+  background: #fffbea;
+  border: 4px solid #e7b84b;
+  border-radius: 18px;
+  text-align: center;
+  box-shadow: 0 8px 25px #0004;
+}
+
+#deathBox h1 {
+  font-size: 32px;
+  color: #e34c3b;
+  margin-bottom: 12px;
+}
+
+#deathBox p {
+  color: #666;
+  margin-bottom: 18px;
+  font-size: 16px;
+}
+
+#restartButton {
+  padding: 12px 30px;
+  border: none;
+  border-radius: 12px;
+  background: #71bd4f;
+  color: white;
+  font-size: 18px;
+  font-weight: bold;
+  cursor: pointer;
+}
+
+/* Hướng dẫn */
+#hint {
+  position: absolute;
+  z-index: 8;
+  bottom: 5px;
+  width: 100%;
+  text-align: center;
+  color: white;
+  text-shadow: 1px 2px 3px #37652b;
+  font-size: 13px;
+  pointer-events: none;
+}
+</style>
+</head>
+
+<body>
+
+<div id="game">
+
+  <iframe id="background" src="nen.html"></iframe>
+
+  <div id="topbar">
+    <button id="historyButton">🐑</button>
+
+    <div id="scoreBox">
+      QUÃNG ĐƯỜNG: <span id="score">0</span> m
+    </div>
+  </div>
+
+  <iframe id="sheep" src="cuu.html"></iframe>
+
+  <div id="historyPanel">
+    <h3>🐑 Lịch sử chơi</h3>
+
+    <button id="resetHistory">🗑 Xóa lịch sử</button>
+
+    <div id="historyList"></div>
+  </div>
+
+  <div id="gameOver">
+    <div id="deathBox">
+      <h1 id="statusTitle">🐑</h1>
+      <p id="statusText">Sẵn sàng vượt đồng cỏ?</p>
+      <button id="restartButton">▶ BẮT ĐẦU</button>
+    </div>
+  </div>
+
+  <div id="hint">CHẠM MÀN HÌNH ĐỂ NHẢY</div>
+
+</div>
+
+<script>
+
+const game = document.getElementById("game");
+const sheep = document.getElementById("sheep");
+const background = document.getElementById("background");
+
+const scoreText = document.getElementById("score");
+
+const historyButton = document.getElementById("historyButton");
+const historyPanel = document.getElementById("historyPanel");
+const historyList = document.getElementById("historyList");
+const resetHistoryButton = document.getElementById("resetHistory");
+
+const gameOver = document.getElementById("gameOver");
+const restartButton = document.getElementById("restartButton");
+const statusTitle = document.getElementById("statusTitle");
+const statusText = document.getElementById("statusText");
+
+let playing = false;
+let jumping = false;
+
+let sheepY = 0;
+let velocity = 0;
+
+let score = 0;
+let speed = 5;
+
+let obstacles = [];
+
+let lastTime = 0;
+let spawnTimer = 0;
+let animationID = null;
+let lastSentSpeed = 0;
+
+const gravity = 0.0018;
+const jumpPower = 0.72;
+
+// Lịch sử
+function getHistory() {
+  try {
+    return JSON.parse(
+      localStorage.getItem("sheepHistory")
+    ) || [];
+  } catch(e) {
+    return [];
+  }
+}
+
+function saveHistory() {
+  let history = getHistory();
+
+  history.push({
+    number: history.length + 1,
+    score: Math.floor(score),
+    date: new Date().toLocaleString("vi-VN")
+  });
+
+  if (history.length > 50) {
+    history = history.slice(-50);
+  }
+
+  localStorage.setItem(
+    "sheepHistory",
+    JSON.stringify(history)
+  );
+
+  showHistory();
+}
+
+function showHistory() {
+  const history = getHistory();
+  historyList.innerHTML = "";
+
+  if (history.length === 0) {
+    historyList.textContent = "Chưa có lượt chơi nào.";
+    return;
+  }
+
+  history.slice().reverse().forEach(item => {
+    const div = document.createElement("div");
+    div.className = "historyItem";
+
+    const left = document.createElement("span");
+    left.textContent = "Lượt " + item.number;
+
+    const right = document.createElement("b");
+    right.textContent = item.score + " m";
+
+    div.append(left, right);
+    historyList.appendChild(div);
+  });
+}
+
+// Nút lịch sử
+historyButton.addEventListener("click", function(e) {
+  e.stopPropagation();
+
+  historyPanel.style.display =
+    historyPanel.style.display === "block"
+    ? "none" : "block";
+
+  showHistory();
+});
+
+// Nút xóa lịch sử
+resetHistoryButton.addEventListener("click", function(e) {
+  e.stopPropagation();
+
+  if (confirm("Bạn có chắc muốn xóa toàn bộ lịch sử chơi?")) {
+    localStorage.removeItem("sheepHistory");
+    showHistory();
+  }
+});
+
+// Nhảy
+function jump() {
+  if (!playing || jumping) return;
+
+  jumping = true;
+  velocity = jumpPower;
+}
+
+// Tạo bó lúa
+function createObstacle() {
+  if (!playing) return;
+
+  const obstacle = document.createElement("iframe");
+
+  obstacle.src = "lua.html";
+  obstacle.className = "obstacle";
+  obstacle.style.left = game.clientWidth + "px";
+
+  game.appendChild(obstacle);
+
+  obstacles.push({
+    element: obstacle,
+    x: game.clientWidth
+  });
+}
+
+// Kiểm tra va chạm
+function checkCollision(a, b) {
+  const sheepBox = {
+    left: a.left + 20,
+    right: a.right - 15,
+    top: a.top + 15,
+    bottom: a.bottom - 12
+  };
+
+  const wheatBox = {
+    left: b.left + 17,
+    right: b.right - 17,
+    top: b.top + 25,
+    bottom: b.bottom - 5
+  };
+
+  return (
+    sheepBox.left < wheatBox.right &&
+    sheepBox.right > wheatBox.left &&
+    sheepBox.top < wheatBox.bottom &&
+    sheepBox.bottom > wheatBox.top
+  );
+}
+
+// Gửi tốc độ cho nền
+function sendBackgroundSpeed() {
+  if (!background.contentWindow) return;
+
+  background.contentWindow.postMessage({
+    type: "SET_SPEED",
+    speed: speed
+  }, "*");
+
+  lastSentSpeed = speed;
+}
+
+// Dừng game
+function die() {
+  if (!playing) return;
+
+  playing = false;
+
+  cancelAnimationFrame(animationID);
+
+  background.contentWindow.postMessage(
+    "STOP_GAME", "*"
+  );
+
+  obstacles.forEach(o => o.element.remove());
+  obstacles = [];
+
+  saveHistory();
+
+  statusTitle.textContent = "ĐÃ CHẾT!";
+
+  statusText.textContent =
+    "Quãng đường: " + Math.floor(score) + " m";
+
+  restartButton.textContent = "🔄 CHƠI LẠI";
+
+  gameOver.style.display = "flex";
+}
+
+// Vòng lặp game
+function update(time) {
+  if (!playing) return;
+
+  if (!lastTime) lastTime = time;
+
+  let delta = Math.min(time - lastTime, 40);
+
+  lastTime = time;
+
+  // Điểm
+  score += delta * 0.012;
+
+  scoreText.textContent = Math.floor(score);
+
+  speed = Math.min(5 + score * 0.008, 11);
+
+  // Chỉ cập nhật tốc độ nền khi tốc độ thay đổi đáng kể
+  if (Math.abs(speed - lastSentSpeed) >= 0.1) {
+    sendBackgroundSpeed();
+  }
+
+  // Nhảy
+  if (jumping) {
+    sheepY += velocity * delta;
+    velocity -= gravity * delta;
+
+    if (sheepY <= 0) {
+      sheepY = 0;
+      velocity = 0;
+      jumping = false;
+    }
+
+    sheep.style.transform =
+      "translateY(-" + sheepY + "px)";
+  }
+
+  // Tạo bó lúa
+  spawnTimer += delta;
+
+  let spawnDelay = Math.max(
+    950,
+    1700 - score * 2
+  );
+
+  if (spawnTimer >= spawnDelay) {
+    createObstacle();
+    spawnTimer = 0;
+  }
+
+  // Di chuyển chướng ngại vật
+  const sheepRect = sheep.getBoundingClientRect();
+
+  for (let i = obstacles.length - 1; i >= 0; i--) {
+    let o = obstacles[i];
+
+    o.x -= speed * delta / 16;
+
+    o.element.style.left = o.x + "px";
+
+    if (o.x < -100) {
+      o.element.remove();
+      obstacles.splice(i, 1);
+      continue;
+    }
+
+    const obstacleRect =
+      o.element.getBoundingClientRect();
+
+    if (checkCollision(sheepRect, obstacleRect)) {
+      die();
+      return;
+    }
+  }
+
+  animationID = requestAnimationFrame(update);
+}
+
+// Bắt đầu / chơi lại
+function restart() {
+  playing = true;
+
+  jumping = false;
+  sheepY = 0;
+  velocity = 0;
+
+  score = 0;
+  speed = 5;
+
+  spawnTimer = 0;
+  lastTime = 0;
+
+  sheep.style.transform = "translateY(0)";
+
+  scoreText.textContent = "0";
+
+  obstacles.forEach(o => o.element.remove());
+  obstacles = [];
+
+  gameOver.style.display = "none";
+  historyPanel.style.display = "none";
+
+  // Khởi động nền
+  background.contentWindow.postMessage(
+    "START_GAME", "*"
+  );
+
+  // Đồng bộ tốc độ nền lúc bắt đầu
+  sendBackgroundSpeed();
+
+  cancelAnimationFrame(animationID);
+
+  animationID = requestAnimationFrame(update);
+}
+
+// Chạm để nhảy
+game.addEventListener("pointerdown", function(e) {
+  if (
+    e.target.closest("button") ||
+    historyPanel.contains(e.target)
+  ) return;
+
+  jump();
+});
+
+// Bàn phím
+document.addEventListener("keydown", function(e) {
+  if (e.code === "Space" || e.code === "ArrowUp") {
+    e.preventDefault();
+    jump();
+  }
+});
+
+// Nút bắt đầu và chơi lại
+restartButton.addEventListener("click", function(e) {
+  e.stopPropagation();
+  restart();
+});
+
+// Trạng thái ban đầu
+showHistory();
+
+statusTitle.textContent = "🐑";
+statusText.textContent = "Sẵn sàng vượt đồng cỏ?";
+restartButton.textContent = "▶ BẮT ĐẦU";
+
+</script>
+
+</body>
+</html>
